@@ -34,8 +34,8 @@
 <h3 align="center"> Analytics 📊 </h3>
 
 <p align="center">
- <img src="https://raw.githubusercontent.com/ThejanMihisara/ThejanMihisara/main/github-analytics.svg?v=20261128080924844" alt="GitHub Analytics" width="860" />
- <!-- analytics-updated: 2026-11-28T08:09:24.844Z -->
+ <img src="https://raw.githubusercontent.com/ThejanMihisara/ThejanMihisara/main/github-analytics.svg?v=20261129074440657" alt="GitHub Analytics" width="860" />
+ <!-- analytics-updated: 2026-11-29T07:44:40.657Z -->
 </p>
 
 ---
