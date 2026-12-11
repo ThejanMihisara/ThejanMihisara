@@ -2,8 +2,8 @@ name: Update GitHub analytics
 
 on:
   schedule:
-    # Runs every day at 06:00 Sri Lanka time.
-    - cron: "30 0 * * *"
+    # Runs every day at 07:00 and 19:00 Sri Lanka time (UTC+5:30).
+    - cron: "30 1,13 * * *"
   workflow_dispatch:
 
 permissions:
@@ -34,9 +34,9 @@ jobs:
           GH_STATS_TOKEN: ${{ secrets.GH_STATS_TOKEN }}
           GITHUB_TOKEN: ${{ github.token }}
           GITHUB_USERNAME: ThejanMihisara
-          GITHUB_STATS_START_YEAR: 2024
+          GITHUB_STATS_START_YEAR: 2008
           GITHUB_STATS_TIME_ZONE: Asia/Colombo
-          REQUIRE_PRIVATE_REPO_ACCESS: false
+          REQUIRE_PRIVATE_REPO_ACCESS: true
 
       - name: Commit and push changes
         uses: stefanzweifel/git-auto-commit-action@v5

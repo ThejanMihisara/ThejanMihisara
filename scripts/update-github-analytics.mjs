@@ -7,7 +7,9 @@ const ACTIONS_TOKEN = process.env.GITHUB_TOKEN;
 let token = STATS_TOKEN || ACTIONS_TOKEN;
 const API_URL = "https://api.github.com/graphql";
 const NOW = new Date();
-const START_YEAR = Number(process.env.GITHUB_STATS_START_YEAR || 2024);
+// Match GitHub's full account history instead of silently limiting the
+// contribution total and branch commit fallback to 2024 onward.
+const START_YEAR = Number(process.env.GITHUB_STATS_START_YEAR || 2008);
 const DISPLAY_TIME_ZONE = process.env.GITHUB_STATS_TIME_ZONE || "Asia/Colombo";
 const REQUIRE_PRIVATE_REPO_ACCESS = process.env.REQUIRE_PRIVATE_REPO_ACCESS === "true";
 const RUN_LARGEST_STREAK_SAMPLE_TEST = process.env.TEST_LARGEST_STREAK === "true";
@@ -513,7 +515,7 @@ function buildStats(user, searchStats, repos) {
     totalCommits,
     totalPRs,
     totalIssues,
-    contributedTo: totalPRs + 1,
+    contributedTo: totals.contributedTo,
     totalContributions,
     currentStreak: streaks.current.count,
     currentStreakLabel: streaks.current.label,
@@ -529,21 +531,37 @@ function buildStats(user, searchStats, repos) {
 }
 
 function sumContributionYears(contributionYears) {
-  return contributionYears.reduce((totals, contributions) => ({
-    totalCommitContributions:
-      totals.totalCommitContributions + contributions.totalCommitContributions,
-    totalIssueContributions:
-      totals.totalIssueContributions + contributions.totalIssueContributions,
-    totalPullRequestContributions:
-      totals.totalPullRequestContributions + contributions.totalPullRequestContributions,
-    totalRepositoryContributions:
-      totals.totalRepositoryContributions + contributions.totalRepositoryContributions,
-    restrictedContributionsCount:
-      totals.restrictedContributionsCount + contributions.restrictedContributionsCount,
-    totalContributions:
-      totals.totalContributions
-      + contributions.contributionCalendar.totalContributions,
-  }), {
+  const contributedRepositories = new Set();
+  const totals = contributionYears.reduce((totals, contributions) => {
+    for (const field of [
+      "commitContributionsByRepository",
+      "issueContributionsByRepository",
+      "pullRequestContributionsByRepository",
+    ]) {
+      for (const entry of contributions[field] || []) {
+        const repositoryName = entry?.repository?.nameWithOwner;
+        if (repositoryName) {
+          contributedRepositories.add(repositoryName);
+        }
+      }
+    }
+
+    return {
+      totalCommitContributions:
+        totals.totalCommitContributions + contributions.totalCommitContributions,
+      totalIssueContributions:
+        totals.totalIssueContributions + contributions.totalIssueContributions,
+      totalPullRequestContributions:
+        totals.totalPullRequestContributions + contributions.totalPullRequestContributions,
+      totalRepositoryContributions:
+        totals.totalRepositoryContributions + contributions.totalRepositoryContributions,
+      restrictedContributionsCount:
+        totals.restrictedContributionsCount + contributions.restrictedContributionsCount,
+      totalContributions:
+        totals.totalContributions
+        + contributions.contributionCalendar.totalContributions,
+    };
+  }, {
     totalCommitContributions: 0,
     totalIssueContributions: 0,
     totalPullRequestContributions: 0,
@@ -551,6 +569,11 @@ function sumContributionYears(contributionYears) {
     restrictedContributionsCount: 0,
     totalContributions: 0,
   });
+
+  return {
+    ...totals,
+    contributedTo: contributedRepositories.size,
+  };
 }
 
 function calculateStreaks(days, asOfDate = NOW) {
