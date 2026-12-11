@@ -7,9 +7,7 @@ const ACTIONS_TOKEN = process.env.GITHUB_TOKEN;
 let token = STATS_TOKEN || ACTIONS_TOKEN;
 const API_URL = "https://api.github.com/graphql";
 const NOW = new Date();
-// Match GitHub's full account history instead of silently limiting the
-// contribution total and branch commit fallback to 2024 onward.
-const START_YEAR = Number(process.env.GITHUB_STATS_START_YEAR || 2008);
+const START_YEAR = Number(process.env.GITHUB_STATS_START_YEAR || 2024);
 const DISPLAY_TIME_ZONE = process.env.GITHUB_STATS_TIME_ZONE || "Asia/Colombo";
 const REQUIRE_PRIVATE_REPO_ACCESS = process.env.REQUIRE_PRIVATE_REPO_ACCESS === "true";
 const RUN_LARGEST_STREAK_SAMPLE_TEST = process.env.TEST_LARGEST_STREAK === "true";
@@ -480,8 +478,9 @@ function buildStats(user, searchStats, repos) {
     };
   });
 
-  const totalBotContributions = [...botCommitCounts.values()].reduce((sum, count) => sum + count, 0);
-  const totalContributions = Math.max(0, totals.totalContributions - totalBotContributions);
+  // Keep the displayed total identical to GitHub's contribution graph. Bot
+  // commits are excluded only from streak calculations below.
+  const totalContributions = totals.totalContributions;
 
   const streaks = calculateStreaks(cleanedDays);
   const languages = searchStats.languages;

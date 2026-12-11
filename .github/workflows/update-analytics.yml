@@ -34,7 +34,7 @@ jobs:
           GH_STATS_TOKEN: ${{ secrets.GH_STATS_TOKEN }}
           GITHUB_TOKEN: ${{ github.token }}
           GITHUB_USERNAME: ThejanMihisara
-          GITHUB_STATS_START_YEAR: 2008
+          GITHUB_STATS_START_YEAR: 2024
           GITHUB_STATS_TIME_ZONE: Asia/Colombo
           REQUIRE_PRIVATE_REPO_ACCESS: true
 
