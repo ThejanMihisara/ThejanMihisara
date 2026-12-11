@@ -449,16 +449,14 @@ async function fetchWithAuth(url, options = {}) {
     },
   });
 
-  let response = await request(token);
-  const canUseActionsFallback = response.status === 401
-    && token === STATS_TOKEN
-    && ACTIONS_TOKEN
-    && ACTIONS_TOKEN !== STATS_TOKEN;
-
-  if (canUseActionsFallback) {
-    console.warn("GH_STATS_TOKEN was rejected by GitHub; retrying with the workflow GITHUB_TOKEN.");
-    token = ACTIONS_TOKEN;
-    response = await request(token);
+  const response = await request(token);
+  if (response.status === 401 && STATS_TOKEN && token === STATS_TOKEN) {
+    throw new Error([
+      "GH_STATS_TOKEN was rejected by GitHub (HTTP 401).",
+      "Replace the repository Actions secret GH_STATS_TOKEN with a valid, unexpired personal access token.",
+      "It must have access to the account's repositories and read access to email addresses for commit attribution.",
+      "The workflow GITHUB_TOKEN cannot replace this account-level access or produce complete analytics.",
+    ].join(" "));
   }
 
   return response;
