@@ -48,10 +48,10 @@ const [authorFilters, prCount, issueCount, languages] = await Promise.all([
 ]);
 validateTokenAccess(repos, authorFilters);
 const authorQueries = buildAuthorSearchQueries(authorFilters);
-const [searchCommitCount, branchCommitCount] = await Promise.all([
-  fetchCommitSearchCount(authorQueries),
-  fetchBranchCommitCount(repos, authorFilters),
-]);
+// GitHub's search and core REST APIs share secondary rate limits. Run these
+// high-volume commit scans one at a time to avoid flooding both at once.
+const searchCommitCount = await fetchCommitSearchCount(authorQueries);
+const branchCommitCount = await fetchBranchCommitCount(repos, authorFilters);
 const stats = buildStats(data, {
   commits: Math.max(searchCommitCount, branchCommitCount),
   searchCommits: searchCommitCount,
@@ -394,13 +394,29 @@ async function fetchRestJson(
   optional = false,
   accept = "application/vnd.github+json",
 ) {
-  const response = await fetchWithAuth(url, {
+  const options = {
     headers: {
       Accept: accept,
       "X-GitHub-Api-Version": "2022-11-28",
       "User-Agent": `${USERNAME}-analytics-action`,
     },
-  });
+  };
+  let response;
+
+  for (let attempt = 0; ; attempt += 1) {
+    response = await fetchWithAuth(url, options);
+    if (!(await isSecondaryRateLimit(response)) || attempt >= 5) {
+      break;
+    }
+
+    const retryAfter = Number(response.headers.get("retry-after"));
+    const delayMs = Number.isFinite(retryAfter) && retryAfter > 0
+      ? retryAfter * 1000
+      : Math.min(60_000 * (2 ** attempt), 300_000);
+    console.warn(`${context}: GitHub secondary rate limit; retrying in ${Math.ceil(delayMs / 1000)}s (attempt ${attempt + 1}/5).`);
+    await new Promise((resolve) => setTimeout(resolve, delayMs));
+  }
+
   const body = await response.text();
   let payload = null;
 
@@ -436,6 +452,26 @@ async function fetchRestJson(
   }
 
   return payload;
+}
+
+function isSecondaryRateLimit(response) {
+  if (response.status !== 403 && response.status !== 429) {
+    return false;
+  }
+
+  if (response.headers.has("retry-after")) {
+    return true;
+  }
+
+  const remaining = response.headers.get("x-ratelimit-remaining");
+  if (remaining === "0") {
+    return false;
+  }
+
+  // Read a clone so fetchRestJson can still report the complete final error.
+  return response.clone().json()
+    .then((payload) => /secondary rate limit/i.test(payload?.message || ""))
+    .catch(() => false);
 }
 
 async function fetchWithAuth(url, options = {}) {
