@@ -2,8 +2,9 @@ name: Update GitHub analytics
 
 on:
   schedule:
-    # Runs every day at 06:15 and 18:15 Sri Lanka time (UTC+5:30), ahead of the 07:00 deadlines.
-    - cron: "45 0,12 * * *"
+    # Runs every day at 07:00 and 19:00 Sri Lanka time.
+    - cron: "0 7,19 * * *"
+      timezone: "Asia/Colombo"
   workflow_dispatch:
 
 permissions:
