@@ -15,7 +15,7 @@
 
 - 🧑‍🎓 I'm a **Computer Science student (graduating in October 2026)**
 
-- 😎 My quote is **"It's never too late - never too late to start over, never too late to be happy"**
+- 😎 My quote is **"It's never too late to start over, and it's never too late to be happy."**
 
 - 📫 How to reach me **thejanmihisara077@gmail.com**
 
